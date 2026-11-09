@@ -223,8 +223,8 @@
     margin-left: 10px;
     word-break: break-word;
     writing-mode: vertical-rl; // 纵向排列文字
-    text-orientation: mixed; // 字符保持正常方向
-    transform: rotate(180deg); // 旋转180度，让文字从下往上阅读
+    text-orientation: sideways; // 每个字符各顺时针转 90 度
+    transform: rotate(180deg); // 整行自下而上，与 qingchuan.online 一致
   }
 }
 
@@ -282,7 +282,7 @@
     bottom: 0;
     left: 10px;
     width: 100%;
-    background-color: white;
+    background-color: #FAF8F3;
     border: none;
     height: 30%;
   }
@@ -291,6 +291,35 @@
 .homeBg {
   width: 100%;
   object-fit: cover;
+}
+
+// 图片统一处理：微降饱和、暖调、极细描边、入场上浮
+.homeBg,
+.imgBelowTitle,
+.column3 img,
+.column4 img,
+.column5 img {
+  filter: saturate(0.94) contrast(1.02) brightness(1.01);
+  box-shadow: 0 0 0 1px #E7E2D6;
+  animation: home-fade 700ms ease both;
+}
+
+@keyframes home-fade {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+// 三栏错位：中间那根向下沉一点，破掉齐头并进的陈列感
+@media (min-width: 1025px) {
+  .column4 {
+    margin-top: 34px;
+  }
 }
 
 .poemSection {

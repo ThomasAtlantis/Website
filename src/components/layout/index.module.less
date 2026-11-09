@@ -1,6 +1,6 @@
 // 变量定义
-@dark-color: #1E1E1E;
-@white-color: #fff;
+@dark-color: #22201D;
+@white-color: #FAF8F3;
 @primary-font: "HarmonyOS Sans SC";
 @border-width: 2px;
 @font-size-large: 20px;
@@ -125,6 +125,7 @@
       
       &::after {
         width: 100%;
+        background-color: #8C3A2E;
       }
     }
   }
@@ -154,9 +155,10 @@
 
 
 .title {
-  color: #FFF;
-  -webkit-text-stroke-width: 3px;
-  -webkit-text-stroke-color: rgba(30, 30, 30, 0.10);
+  color: #F4EFE4;
+  -webkit-text-stroke-width: 1px;
+  -webkit-text-stroke-color: rgba(34, 32, 29, 0.18);
+  mix-blend-mode: multiply;
   font-family: "HarmonyOS Sans SC";
   font-size: 128px;
   font-style: normal;
@@ -169,6 +171,7 @@
 
 .footer {
   text-align: center;
+  background: transparent;
 }
 
 // 手机端导航栏样式 - 与Home页面完全一致
@@ -294,6 +297,7 @@
     &.active a {
       &::after {
         width: 100%;
+        background-color: #8C3A2E;
       }
     }
   }

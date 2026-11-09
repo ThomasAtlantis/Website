@@ -31,9 +31,9 @@
 // 根元素样式
 :root {
   .font-base();
-  color-scheme: light dark;
-  color: @dark-text;
-  background-color: @light-bg;
+  color-scheme: light;
+  color: #22201D;
+  background-color: #FAF8F3;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -57,6 +57,45 @@ body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
+  background-color: #FAF8F3;
+  color: #22201D;
+}
+
+// 纸纹：极淡的噪点，屏幕上看不出图案，只觉得有颗粒
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  opacity: 0.045;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23grain)'/%3E%3C/svg%3E");
+}
+
+// 选中文字：淡朱
+::selection {
+  background: rgba(140, 58, 46, 0.16);
+  color: #22201D;
+}
+
+// 滚动条收细
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #DED8CA;
+  border-radius: 4px;
+
+  &:hover {
+    background: #CFC7B5;
+  }
 }
 
 // 标题样式
