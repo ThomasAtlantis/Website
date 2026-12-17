@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111e30">
+<title>清川</title>
+<base target="_top">
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--paper:#fff2d5;--ink:#0a1525;--gap:clamp(20px,3.5vw,72px)}
+body{margin:0;background:var(--ink);color:#edf1f4;font:14px/1.5 system-ui,'PingFang SC','Microsoft YaHei',sans-serif}
+a{color:inherit;text-decoration:none;-webkit-tap-highlight-color:transparent}
+a:focus-visible{outline:1px solid var(--paper);outline-offset:4px}
+#town{position:fixed;inset:0;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 48% 62%,#243953,#091625)}
+#town.pad::before{content:'';position:absolute;inset:-48px;background:center/cover url('base.webp');filter:blur(32px) brightness(.55)}
+#view{position:absolute;inset:0;overflow:auto;scrollbar-width:none;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+#view::-webkit-scrollbar{display:none}
+#plane{position:absolute;left:0;top:0;width:100%;height:100%}
+#map{display:block;width:100%;height:100%;overflow:visible}
+#map image{pointer-events:none;user-select:none}
+.light{opacity:0;transition:opacity .48s ease-out}
+.light.on{opacity:1;transition-duration:.3s}
+polygon{fill:transparent;cursor:pointer;pointer-events:all;-webkit-tap-highlight-color:transparent}
+#town::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(4,14,27,.77),transparent min(23%,155px),transparent 84%,rgba(5,15,26,.48))}
+header{position:fixed;inset:0 0 auto;display:flex;align-items:center;justify-content:space-between;padding:max(env(safe-area-inset-top),clamp(12px,3.1vh,36px)) max(env(safe-area-inset-right),var(--gap)) 0 max(env(safe-area-inset-left),var(--gap));pointer-events:none;text-shadow:0 1px 6px #071325}
+nav{display:flex;gap:clamp(12px,2.25vw,44px);align-items:center;pointer-events:auto;font:400 16px/1.5 system-ui,'PingFang SC','Microsoft YaHei',sans-serif}
+nav a{position:relative;display:flex;min-height:44px;align-items:center;justify-content:center;letter-spacing:.17em;color:#dce2e8;transition:color .25s,text-shadow .25s}
+nav a::before{content:'';position:absolute;bottom:2px;height:1px;width:14px;transform:scaleX(0);background:#ffc981;transition:transform .28s}
+nav a.active,nav a:focus-visible{color:#ffd092;text-shadow:0 0 12px #f3a6449e,0 1px 4px #071325}
+nav a.active::before,nav a:focus-visible::before{transform:scaleX(1)}
+
+#note{position:fixed;left:0;bottom:max(env(safe-area-inset-bottom),3vh);width:100%;text-align:center;color:#e4ebf2;font-size:12px;letter-spacing:.13em;pointer-events:none;text-shadow:0 1px 4px #071325}
+#tag{position:fixed;z-index:2;white-space:nowrap;letter-spacing:.13em;font-size:14px;color:var(--paper);padding:10px 12px;line-height:24px;text-shadow:0 1px 3px #080f17,0 0 7px #080f17;isolation:isolate;pointer-events:none}
+#tag::before{position:absolute;content:'';inset:-15px -24px;background:radial-gradient(ellipse,#071424de,transparent 72%);z-index:-1;pointer-events:none}
+#tag::after{content:'';position:absolute;left:50%;bottom:-10px;height:18px;width:1px;background:linear-gradient(#ffd08d,transparent)}
+#tag.below::after{top:-10px;transform:rotate(180deg)}
+#tag.confirm{pointer-events:auto;cursor:pointer;border-bottom:1px solid #ffdc96}
+@media(max-width:650px){header{padding:0;inset:auto max(8px,env(safe-area-inset-right)) max(19px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}nav{width:100%;gap:0}nav a{flex:1;font-size:13px;letter-spacing:.07em}#town::after{background:linear-gradient(#0815278a,transparent 15%,transparent calc(100% - 133px),#071423ed)}#note{top:max(16px,env(safe-area-inset-top));bottom:auto}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main id="town" aria-label="清川街区">
+  <div id="view" tabindex="-1"><div id="plane">
+    <svg id="map" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="none" aria-hidden="true">
+      <image id="base" href="base.webp" width="1920" height="1080" preserveAspectRatio="none"/>
+      <g id="lights"></g><g id="spots"></g>
+    </svg>
+  </div></div>
+</main>
+<header>
+<nav aria-label="栏目导航">
+<a href="/technology" data-id="technology">科技</a>
+<a href="/project" data-id="project">项目</a>
+<a href="/literature" data-id="literature">文学</a>
+<a href="/art" data-id="art">艺术</a>
+<a href="/activity" data-id="activity">瞬间</a>
+<a href="/about" data-id="about">关于</a>
+</nav></header>
+<div id="note" role="status"></div><a id="tag" hidden tabindex="-1" aria-hidden="true"></a>
+<script src="assets.js"></script>
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const town=$('town'), view=$('view'), plane=$('plane'), tag=$('tag'), note=$('note');
+  const links=[...document.querySelectorAll('nav a')], data=window.TOWN||{};
+  const W=+data.width||1920, H=+data.height||1080, ns='http://www.w3.org/2000/svg';
+  const mobile=matchMedia('(max-width:650px)'), quiet=matchMedia('(prefers-reduced-motion:reduce)');
+  const clamp=(n,a,b)=>Math.max(a,Math.min(n,b));
+  const locations=new Map();
+  let current=null, armed=false, scale=1, top=0, bottom=0, touch=false, pan=false;
+  $('map').setAttribute('viewBox',`0 0 ${W} ${H}`);
+  $('base').setAttribute('width',W); $('base').setAttribute('height',H);
+  function svg(kind,attrs,parent){
+    const el=document.createElementNS(ns,kind);
+    for(const [key,val] of Object.entries(attrs)) el.setAttribute(key,val);
+    parent.append(el);return el;
+  }
+  for(const item of Array.isArray(data.items)?data.items:[]){
+    const link=links.find(a=>a.dataset.id===item.id);
+    if(!link||locations.has(item.id)||!Array.isArray(item.polygon)||item.polygon.length<3||!item.polygon.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)))continue;
+    const xs=item.polygon.map(p=>p[0]),ys=item.polygon.map(p=>p[1]);
+    const l=Math.min(...xs),r=Math.max(...xs),t=Math.min(...ys),b=Math.max(...ys);
+    const loc={link,id:item.id,label:item.label||link.firstChild.textContent,l,r,t,b,x:(l+r)/2,y:(t+b)/2};
+    if(item.image && Array.isArray(item.rect)&&item.rect.length===4&&item.rect.every(Number.isFinite)){
+      const [x,y,width,height]=item.rect;
+      if(width>0&&height>0)loc.light=svg('image',{x,y,width,height,href:item.image,preserveAspectRatio:'none',class:'light'},$('lights'));
+    }
+    loc.shape=svg('polygon',{points:item.polygon.map(p=>p.join(',')).join(' '),'data-id':item.id},$('spots'));
+    locations.set(item.id,loc);
+  }
+  const all=[...locations.values()];
+  const bounds=all.length?{l:Math.min(...all.map(v=>v.l)),r:Math.max(...all.map(v=>v.r)),t:Math.min(...all.map(v=>v.t)),b:Math.max(...all.map(v=>v.b))}:{l:0,r:W,t:0,b:H};
+  function positionTag(){
+    if(!current)return;
+    const box=plane.getBoundingClientRect(), mid=box.left+current.x*scale;
+    const h=tag.offsetHeight,w=tag.offsetWidth, above=box.top+current.t*scale-h-10;
+    const below=above<top;
+    tag.classList.toggle('below',below);
+    tag.style.left=clamp(mid-w/2,8,view.clientWidth-w-8)+'px';
+    tag.style.top=clamp(below?box.top+current.b*scale+10:above,top,view.clientHeight-bottom-h)+'px';
+  }
+  function reveal(loc,instant=false){
+    const box=plane.getBoundingClientRect();
+    const left=view.scrollLeft+box.left+loc.x*scale-view.clientWidth/2;
+    view.scrollTo({left,top:0,behavior:instant||quiet.matches?'instant':'smooth'});
+  }
+  function layout(){
+    const w=view.clientWidth,h=view.clientHeight,nav=document.querySelector('nav').getBoundingClientRect();
+    top=mobile.matches?42:nav.bottom+18;bottom=mobile.matches?h-nav.top+8:18;
+    const B=bounds,cover=Math.max(w/W,h/H),narrow=w/h<1.13;
+    // Keep all desktop destinations in view; extend only non-interactive margins when necessary.
+    const safeHeight=Math.max(50,h-top-bottom)/Math.max(1,B.b-B.t);
+    scale=narrow?Math.min(cover,safeHeight):Math.min(cover,(w-32)/Math.max(1,B.r-B.l),safeHeight);
+    const pw=W*scale,ph=H*scale;
+    function axis(size,length,lo,hi,start,end){
+      const min=start-lo*scale,max=size-end-hi*scale;
+      if(min>max)return clamp((size-(lo+hi)*scale)/2,Math.min(0,size-length),Math.max(0,size-length));
+      return clamp((size-length)/2,min,max);
+    }
+    let x=axis(w,pw,B.l,B.r,16,16),y=axis(h,ph,B.t,B.b,top,bottom);
+    pan=narrow&&pw>w+2;
+    if(pan)x=clamp((w-(B.l+B.r)*scale)/2,w-pw,0);
+    Object.assign(view.style,{overflowX:pan?'auto':'hidden',overflowY:'hidden'});
+    Object.assign(plane.style,{width:pw+'px',height:ph+'px',left:pan?'0px':x+'px',top:y+'px'});
+    view.scrollTo({left:pan?-x:0,top:0,behavior:'instant'});
+    town.classList.toggle('pad',x>.5||y>.5||pw+x<w-.5||ph+y<h-.5);
+    note.textContent=pan&&all.length?'左右滑动浏览 · 轻触地点预览':'';
+    if(current){if(pan)reveal(current,true);positionTag();}
+  }
+  function select(loc,confirm=false,viaLink=false){
+    if(current&&current!==loc){current.link.classList.remove('active');current.light?.classList.remove('on');}
+    current=loc;armed=confirm;
+    if(!loc){tag.hidden=true;tag.removeAttribute('href');return;}
+    loc.link.classList.add('active');loc.light?.classList.add('on');
+    tag.textContent=loc.label+(loc.id==='art'?' · 筹备中':'')+(confirm?'　进入 →':'');
+    tag.classList.toggle('confirm',confirm);tag.hidden=false;tag.href=loc.link.href;
+    if(viaLink&&(pan||view.scrollLeft||view.scrollTop||view.scrollWidth>view.clientWidth||view.scrollHeight>view.clientHeight)){
+      const box=plane.getBoundingClientRect();
+      if(pan||box.left+loc.l*scale<0||box.left+loc.r*scale>view.clientWidth||box.top+loc.t*scale<top||box.top+loc.b*scale>view.clientHeight-bottom)reveal(loc);
+    }
+    positionTag();
+  }
+  document.addEventListener('pointerdown',e=>{
+    touch=e.pointerType==='touch'||e.pointerType==='pen';
+    if(!e.target.closest('[data-id],#tag'))select(null);
+  },true);
+  for(const loc of all){
+    for(const el of [loc.link,loc.shape]){
+      el.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'){touch=false;select(loc,false,el===loc.link);}});
+      el.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'&&current===loc&&!armed)select(null);});
+      el.addEventListener('click',e=>{
+        const tap=e.detail!==0&&(e.pointerType?e.pointerType!=='mouse':touch);
+        if(tap&&(!armed||current!==loc)){e.preventDefault();select(loc,true,el===loc.link);return;}
+        if(el===loc.shape)loc.link.click();
+      });
+    }
+    loc.link.addEventListener('focus',()=>{if(!touch)select(loc,false,true);});
+    loc.link.addEventListener('blur',()=>{if(!armed&&current===loc)select(null);});
+  }
+  document.addEventListener('keydown',e=>{touch=false;if(e.key==='Escape')select(null);});
+  view.addEventListener('scroll',()=>{if(current)positionTag();},{passive:true});
+  window.addEventListener('resize',layout);
+  layout();
+})();
+</script>
+<script src="motion.js"></script>
+</body>
+</html>

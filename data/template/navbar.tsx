@@ -1,7 +1,7 @@
 const NAVBAR_ITEMS = [
   {
     key: "index",
-    label: "人间纪行",
+    label: "清川",
   },
   {
     key: "technology",
