@@ -13,7 +13,7 @@ const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
 
   // 获取当前active的菜单项
   const activeItem = NAVBAR_ITEMS.find(item => item.key === currentKey);
-  const activeTitle = activeItem ? activeItem.label : "人间纪行";
+  const activeTitle = activeItem ? activeItem.label : "清川";
 
   // 判断是否为Home页面
   const isHomePage = location.pathname === "/";
@@ -51,7 +51,7 @@ const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
         <div className={styles.mobileNavRow}>
           <Link to="/" className={styles.logoContainer}>
             <img className={styles.logo} src={logo} alt="Logo" />
-            <h1 className={styles.logoTitle}>人间纪行</h1>
+            <h1 className={styles.logoTitle}>清川</h1>
           </Link>
           <div className={styles.navSpacer}></div>
           <div className={styles.navContainer}>
@@ -73,7 +73,7 @@ const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
         {children}
       </Content>
       <Footer className={styles.footer}>
-        Copyright ©2017-{new Date().getFullYear()} All rights reserved — 人间纪行
+        Copyright ©2017-{new Date().getFullYear()} All rights reserved — 清川
       </Footer>
     </AntdLayout>
   );
